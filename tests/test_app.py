@@ -42,6 +42,29 @@ class TestOnHotkeyTriggered:
 
         injector.inject.assert_called_once_with("привет")
 
+    def test_converts_cyrillic_selection_and_injects_latin_result(self):
+        # Story 1.2 AC 1 — the reverse direction, via cyrillic_to_latin.
+        reader = MagicMock()
+        reader.read.return_value = "привет"
+        injector = MagicMock()
+
+        on_hotkey_triggered(reader, injector, _small_ru_en_table())
+
+        injector.inject.assert_called_once_with("ghbdtn")
+
+    def test_selection_with_no_letters_passes_through_unchanged(self):
+        # Story 1.2 AC 2 — an ambiguous/no-letters selection still goes
+        # through the one direction-detection mechanism (defaults to
+        # LATIN, per core/conversion.py), not a separate code path; since
+        # nothing in it is a table key, the result is unchanged.
+        reader = MagicMock()
+        reader.read.return_value = "12345"
+        injector = MagicMock()
+
+        on_hotkey_triggered(reader, injector, _small_ru_en_table())
+
+        injector.inject.assert_called_once_with("12345")
+
 
 class TestMakeGuardedTrigger:
     """Covers the two safety nets added during code review: a re-entrancy
@@ -59,6 +82,19 @@ class TestMakeGuardedTrigger:
         trigger()
 
         injector.inject.assert_called_once_with("привет")
+
+    def test_normal_trigger_converts_reverse_direction_too(self):
+        # The production entry point (main() wires exactly this wrapper,
+        # not the raw on_hotkey_triggered) must handle both directions.
+        reader = MagicMock()
+        reader.read.return_value = "привет"
+        injector = MagicMock()
+        lock = threading.Lock()
+
+        trigger = make_guarded_trigger(reader, injector, _small_ru_en_table(), lock)
+        trigger()
+
+        injector.inject.assert_called_once_with("ghbdtn")
 
     def test_lock_is_released_after_a_normal_trigger(self):
         reader = MagicMock()

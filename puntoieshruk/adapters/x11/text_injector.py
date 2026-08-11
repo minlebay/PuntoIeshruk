@@ -5,6 +5,11 @@ documented in Story 1.1's Dev Notes ("Cyrillic Injection via xdotool") —
 never touches CLIPBOARD (Architecture AD-3), and never falls back to a
 naive `xdotool type` without first switching layout (unreliable for
 Cyrillic — see Dev Notes for the research behind this).
+
+Story 1.3: injects per-segment, not once for the whole string — converted
+output can itself be genuinely mixed-script now that core/conversion.py
+converts each Segment independently, and a single layout switch cannot
+correctly type both a Cyrillic run and an adjacent Latin run.
 """
 
 from __future__ import annotations
@@ -12,14 +17,15 @@ from __future__ import annotations
 import subprocess
 from dataclasses import dataclass
 
-from puntoieshruk.core.conversion import Script, detect_direction
+from puntoieshruk.core.conversion import Script, segment_by_script
 from puntoieshruk.ports.text_injector import TextInjector
 
 _TIMEOUT_SECONDS = 2
 # Extra time budget per injected character, on top of the base timeout —
 # xdotool types one keystroke at a time, so a long selection needs more
 # than the base allowance (Review finding: fixed 2s timeout too short for
-# long text).
+# long text). Computed once from the full text and reused verbatim for
+# every per-segment xdotool call, not prorated per segment.
 _PER_CHARACTER_TIMEOUT = 0.1
 
 # XKB layout names for the two scripts this story handles. Only Russian and
@@ -30,6 +36,20 @@ _LAYOUT_FOR_SCRIPT = {
     Script.CYRILLIC: "ru",
     Script.LATIN: "us",
 }
+
+
+def _classify_for_injection(char: str) -> Script:
+    """Simple, table-independent classifier for injection-side
+    segmentation. Post-conversion output is always literal Cyrillic-block
+    characters or plain ASCII — never an ambiguous placeholder like the
+    table's punctuation-position keys (e.g. '[') — so a Unicode-block
+    check suffices here, unlike core's table-aware
+    `segment_for_conversion()`."""
+    if 0x0400 <= ord(char) <= 0x04FF:
+        return Script.CYRILLIC
+    if char.isalpha():
+        return Script.LATIN
+    return Script.NEUTRAL
 
 
 @dataclass(frozen=True)
@@ -100,27 +120,42 @@ def _injection_timeout(text: str) -> float:
 class X11TextInjector(TextInjector):
     def inject(self, text: str) -> None:
         original_state = _current_state()
-        # `text` here is already the CONVERTED output (e.g. Cyrillic, if the
-        # original selection was Latin) — detect_direction() on it tells us
-        # which layout we need active to type it.
-        target_layout = _LAYOUT_FOR_SCRIPT[detect_direction(text)]
-        # Skip switching entirely when already on the target layout — avoids
-        # needless flicker/risk on every single-layout setup (Review
-        # finding). A multi-layout state (e.g. "us,ru") never equals a bare
-        # target like "ru", so this correctly still switches (and fully
-        # restores) for multi-layout users.
-        needs_switch = original_state.layout != target_layout
+        timeout = _injection_timeout(text)
+
+        # A running tracker of the layout actually active right now — NOT
+        # a repeated comparison against original_state. Comparing each
+        # segment's target against the frozen original would incorrectly
+        # skip a needed switch-back for a later segment that happens to
+        # share the original layout (e.g. Cyrillic -> Latin, starting from
+        # "us": segment 2's target "us" would wrongly look like a no-op
+        # against the frozen original, even though segment 1 already
+        # switched away to "ru").
+        current_layout = original_state.layout
+        switched = False
+
         try:
-            if needs_switch:
-                _switch_to_layout(target_layout)
-            subprocess.run(
-                ["xdotool", "type", "--", text],
-                timeout=_injection_timeout(text),
-                check=True,
-            )
+            for script, segment_text in segment_by_script(text, _classify_for_injection):
+                if script is not Script.NEUTRAL:
+                    target_layout = _LAYOUT_FOR_SCRIPT[script]
+                    if target_layout != current_layout:
+                        # Mark switched *before* attempting the switch, not
+                        # after — if _switch_to_layout itself raises, the
+                        # restore in `finally` must still run (Review
+                        # finding: setting this only on success skipped the
+                        # restore on a failed switch, contradicting the
+                        # "always restore on failure" requirement above).
+                        switched = True
+                        _switch_to_layout(target_layout)
+                        current_layout = target_layout
+                subprocess.run(
+                    ["xdotool", "type", "--", segment_text],
+                    timeout=timeout,
+                    check=True,
+                )
         finally:
-            # Always restore, even if the switch or the type call failed —
-            # a mid-injection failure must never leave the user's system on
-            # the wrong layout (Dev Notes requirement).
-            if needs_switch:
+            # Always restore the true original state, even if a switch or
+            # a type call failed partway through — a mid-injection failure
+            # must never leave the user's system on the wrong layout (Dev
+            # Notes requirement). Only needed if we ever actually switched.
+            if switched:
                 _restore_state(original_state)

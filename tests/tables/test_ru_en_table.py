@@ -59,6 +59,11 @@ class TestRuEnTableAgainstRealConversionExamples:
     def test_uppercase_example(self, ru_en_table):
         assert convert_text("Ghbdtn", ru_en_table) == "Привет"
 
+    def test_uppercase_example_reverse_direction(self, ru_en_table):
+        # Story 1.2: the reverse direction against the real table, not just
+        # the small fixture used at the app-wiring level.
+        assert convert_text("Привет", ru_en_table) == "Ghbdtn"
+
     def test_word_using_the_bracket_position_letter(self, ru_en_table):
         # '[' -> 'х', ']' -> 'ъ', ';' -> 'ж', "'" -> 'э', ',' -> 'б',
         # '.' -> 'ю', '`' -> 'ё' — these punctuation-position keys carry

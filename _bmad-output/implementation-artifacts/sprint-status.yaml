@@ -41,7 +41,7 @@
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
 generated: 2026-08-08
-last_updated: 2026-08-08T18:00
+last_updated: 2026-08-10T13:30
 project: PuntoIeshruk
 project_key: NOKEY
 tracking_system: file-system
@@ -50,8 +50,8 @@ story_location: _bmad-output/implementation-artifacts
 development_status:
   epic-1: in-progress
   1-1-convert-a-latin-typed-selection-to-cyrillic-via-hotkey: done
-  1-2-convert-a-cyrillic-typed-selection-to-latin-via-hotkey: backlog
-  1-3-correctly-convert-selections-with-mixed-latin-cyrillic-segments: backlog
+  1-2-convert-a-cyrillic-typed-selection-to-latin-via-hotkey: done
+  1-3-correctly-convert-selections-with-mixed-latin-cyrillic-segments: done
   1-4-detect-session-type-at-startup-and-safely-do-nothing-under-wayland: backlog
   1-5-silently-log-adapter-and-core-failures-instead-of-showing-errors-to-the-user: backlog
   epic-1-retrospective: optional
