@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=PuntoIeshruk
+GenericName=Keyboard Layout Fixer
+Comment=Fix text typed in the wrong keyboard layout via a hotkey
+Exec=puntoieshruk
+Icon=puntoieshruk
+Terminal=false
+StartupNotify=false
+Categories=Utility;Qt;KDE;
+Keywords=keyboard;layout;switch;convert;transliterate;cyrillic;latin;hotkey;punto;

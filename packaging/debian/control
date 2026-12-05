@@ -1,0 +1,12 @@
+Package: puntoieshruk
+Version: @VERSION@
+Section: utils
+Priority: optional
+Architecture: amd64
+Depends: python3 (>= 3.12), xclip, xdotool, x11-xkb-utils
+Maintainer: Ilshat Minnibaev <ilshatminnibaev@gmail.com>
+Description: Fix text typed in the wrong keyboard layout, via a hotkey
+ PuntoIeshruk is a Kubuntu/KDE Plasma tray application that converts the
+ selected text between Latin and Cyrillic scripts (Russian/English layout
+ mistakes) with a single global hotkey press, without touching the system
+ clipboard.

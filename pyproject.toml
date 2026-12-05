@@ -5,6 +5,7 @@ description = "Kubuntu tray app that fixes text typed in the wrong keyboard layo
 requires-python = ">=3.12"
 dependencies = [
     "pynput==1.8.2",
+    "PySide6~=6.11",
 ]
 
 [project.optional-dependencies]
@@ -15,6 +16,13 @@ dev = [
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+# Restrict to the actual Python package — without this, setuptools' flat-
+# layout auto-discovery also picks up packaging/ (Story 2.2's Debian
+# packaging tooling, a plain directory, not a Python package) as a second
+# top-level package and refuses to build.
+include = ["puntoieshruk*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

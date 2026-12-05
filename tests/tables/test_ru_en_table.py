@@ -19,7 +19,7 @@ _TABLES_DIR = Path(__file__).resolve().parents[2] / "puntoieshruk" / "tables"
 
 @pytest.fixture
 def ru_en_table():
-    return LocalConfigStore(_TABLES_DIR).load_substitution_table("ru-en")
+    return LocalConfigStore(_TABLES_DIR, _TABLES_DIR.parent).load_substitution_table("ru-en")
 
 
 class TestRuEnTableStructure:
